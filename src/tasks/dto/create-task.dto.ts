@@ -20,4 +20,8 @@ export class CreateTaskDto {
   @Min(1)
   @Max(5)
   priority: number;
+
+  @IsInt()
+  @Min(1)
+  projectId: number;
 }

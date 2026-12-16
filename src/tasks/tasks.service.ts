@@ -21,25 +21,23 @@ export class TasksService {
     return this.tasksRepository.findAll(page, limit);
   }
 
-  findOne(id: string) {
+  findOne(id: number) {
     return this.tasksRepository.findOne(id);
   }
 
-  update(id: string, updateTaskDto: UpdateTaskDto) {
+  update(id: number, updateTaskDto: UpdateTaskDto) {
     return this.tasksRepository.update(id, updateTaskDto);
   }
 
-  remove(id: string) {
+  remove(id: number) {
     return this.tasksRepository.remove(id);
   }
 
-  markAsDone(id: string) {
-    const task = this.tasksRepository.findOne(id);
+  async markAsDone(id: number) {
+    const task = await this.tasksRepository.findOne(id);
 
     if (task.isDone) {
-      throw new BadRequestException(
-        'Task is already done',
-      );
+      throw new BadRequestException('Task is already done');
     }
 
     return this.tasksRepository.update(id, {

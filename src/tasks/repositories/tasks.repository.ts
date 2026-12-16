@@ -2,43 +2,48 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import type { Task } from '../interfaces/task.interface.js';
+
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateTaskDto } from '../dto/create-task.dto.js';
 
 @Injectable()
 export class TasksRepository {
-  private tasks: Task[] = [];
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
 
-  create(createTaskDto: CreateTaskDto): Task {
-    const task: Task = {
-      id: randomUUID(),
-      title: createTaskDto.title,
-      description: createTaskDto.description ?? '',
-      isDone: false,
-      priority: createTaskDto.priority,
-    };
-
-    this.tasks.push(task);
-
-    return task;
+  create(createTaskDto: CreateTaskDto) {
+    return this.prisma.task.create({
+      data: {
+        ...createTaskDto,
+        description: createTaskDto.description ?? null,
+      },
+    });
   }
 
-  findAll(page = 1, limit = 10) {
-    const startIndex = (page - 1) * limit;
-    const data = this.tasks.slice(startIndex, startIndex + limit);
+  async findAll(page = 1, limit = 10) {
+    const [data, total] = await Promise.all([
+      this.prisma.task.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.task.count(),
+    ]);
 
     return {
       data,
-      total: this.tasks.length,
+      total,
       page,
       limit,
-      totalPages: Math.ceil(this.tasks.length / limit),
+      totalPages: Math.ceil(total / limit),
     };
   }
 
-  findOne(id: string): Task {
-    const task = this.tasks.find((task) => task.id === id);
+  async findOne(id: number) {
+    const task = await this.prisma.task.findUnique({
+      where: { id },
+    });
 
     if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
@@ -47,17 +52,18 @@ export class TasksRepository {
     return task;
   }
 
-  update(id: string, updates: Partial<Task>): Task {
-    const task = this.findOne(id);
-
-    Object.assign(task, updates);
-
-    return task;
+  update(id: number, updates: Prisma.TaskUncheckedUpdateInput) {
+    return this.prisma.task.update({
+      where: { id },
+      data: updates,
+    });
   }
 
-  remove(id: string): void {
-    this.findOne(id);
+  async remove(id: number) {
+    await this.findOne(id);
 
-    this.tasks = this.tasks.filter((task) => task.id !== id);
+    return this.prisma.task.delete({
+      where: { id },
+    });
   }
 }
