@@ -1,64 +1,49 @@
 import {
   Injectable,
-  NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import type { Task } from './interfaces/task.interface.js';
+
+import { TasksRepository } from './repositories/tasks.repository.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
 
 @Injectable()
 export class TasksService {
-  private tasks: Task[] = [];
+  constructor(
+    private readonly tasksRepository: TasksRepository,
+  ) {}
 
-  create(createTaskDto: CreateTaskDto): Task {
-    const task: Task = {
-      id: randomUUID(),
-      title: createTaskDto.title,
-      description: createTaskDto.description ?? '',
-      isDone: false,
-      priority: createTaskDto.priority,
-    };
-
-    this.tasks.push(task);
-
-    return task;
+  create(createTaskDto: CreateTaskDto) {
+    return this.tasksRepository.create(createTaskDto);
   }
 
   findAll(page = 1, limit = 10) {
-    const startIndex = (page - 1) * limit;
-    const data = this.tasks.slice(startIndex, startIndex + limit);
-
-    return {
-      data,
-      total: this.tasks.length,
-      page,
-      limit,
-      totalPages: Math.ceil(this.tasks.length / limit),
-    };
+    return this.tasksRepository.findAll(page, limit);
   }
 
-  findOne(id: string): Task {
-    const task = this.tasks.find((task) => task.id === id);
+  findOne(id: string) {
+    return this.tasksRepository.findOne(id);
+  }
 
-    if (!task) {
-      throw new NotFoundException(`Task with ID ${id} not found`);
+  update(id: string, updateTaskDto: UpdateTaskDto) {
+    return this.tasksRepository.update(id, updateTaskDto);
+  }
+
+  remove(id: string) {
+    return this.tasksRepository.remove(id);
+  }
+
+  markAsDone(id: string) {
+    const task = this.tasksRepository.findOne(id);
+
+    if (task.isDone) {
+      throw new BadRequestException(
+        'Task is already done',
+      );
     }
 
-    return task;
-  }
-
-  update(id: string, updateTaskDto: UpdateTaskDto): Task {
-    const task = this.findOne(id);
-
-    Object.assign(task, updateTaskDto);
-
-    return task;
-  }
-
-  remove(id: string): void {
-    const task = this.findOne(id);
-
-    this.tasks = this.tasks.filter((task) => task.id !== id);
+    return this.tasksRepository.update(id, {
+      isDone: true,
+    });
   }
 }
