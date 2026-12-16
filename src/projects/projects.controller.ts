@@ -7,11 +7,17 @@ import {
   Body,
   Param,
   ParseIntPipe,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
 
 @Controller('projects')
 export class ProjectsController {
@@ -20,8 +26,21 @@ export class ProjectsController {
   ) {}
 
   @Post()
-  create(@Body() createProjectDto: CreateProjectDto) {
-    return this.projectsService.create(createProjectDto);
+  @UseGuards(JwtAuthGuard)
+  create(
+    @Body() createProjectDto: CreateProjectDto,
+    @Req() req: Request & {
+      user: {
+        sub: number;
+        email: string;
+        role: string;
+      };
+    },
+  ) {
+    return this.projectsService.create(
+      createProjectDto,
+      req.user.sub,
+    );
   }
 
   @Get()
@@ -34,6 +53,7 @@ export class ProjectsController {
     return this.projectsService.findOne(id);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -42,6 +62,8 @@ export class ProjectsController {
     return this.projectsService.update(id, updateProjectDto);
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.projectsService.remove(id);

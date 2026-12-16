@@ -13,11 +13,14 @@ export class ProjectsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  create(createProjectDto: CreateProjectDto) {
+  create(createProjectDto: CreateProjectDto, ownerId: number) {
     return this.prisma.project.create({
-      data: createProjectDto,
-    });
-  }
+      data: {
+        ...createProjectDto,
+        ownerId,
+      },
+  });
+}
 
   findAll() {
     return this.prisma.project.findMany();

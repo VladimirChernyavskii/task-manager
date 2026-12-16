@@ -13,10 +13,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id       Int       @id @default(autoincrement())
+  email    String    @unique
+  password String
+  role     String    @default("user")
+  projects Project[]
+}
+
 model Project {
-  id    Int    @id @default(autoincrement())
-  name  String
-  tasks Task[]
+  id      Int    @id @default(autoincrement())
+  name    String
+  ownerId Int?
+  owner   User?  @relation(fields: [ownerId], references: [id])
+  tasks   Task[]
 }
 
 model Task {
@@ -26,5 +36,5 @@ model Task {
   isDone      Boolean @default(false)
   priority    Int
   projectId   Int
-  project     Project @relation(fields: [projectId], references: [id])
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }

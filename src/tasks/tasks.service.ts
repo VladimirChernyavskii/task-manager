@@ -1,6 +1,7 @@
 import {
   Injectable,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { TasksRepository } from './repositories/tasks.repository.js';
@@ -25,15 +26,30 @@ export class TasksService {
     return this.tasksRepository.findOne(id);
   }
 
-  update(id: number, updateTaskDto: UpdateTaskDto) {
+  async update(
+    id: number,
+    updateTaskDto: UpdateTaskDto,
+    userId: number,
+    role: string,
+  ) {
+    await this.checkOwnership(id, userId, role);
+
     return this.tasksRepository.update(id, updateTaskDto);
   }
 
-  remove(id: number) {
+  async remove(id: number, userId: number, role: string) {
+    await this.checkOwnership(id, userId, role);
+
     return this.tasksRepository.remove(id);
   }
 
-  async markAsDone(id: number) {
+  async markAsDone(
+    id: number,
+    userId: number,
+    role: string,
+  ) {
+    await this.checkOwnership(id, userId, role);
+
     const task = await this.tasksRepository.findOne(id);
 
     if (task.isDone) {
@@ -43,5 +59,23 @@ export class TasksService {
     return this.tasksRepository.update(id, {
       isDone: true,
     });
+  }
+
+  async checkOwnership(
+    id: number,
+    userId: number,
+    role: string,
+  ) {
+    const task = await this.tasksRepository.findOneWithProject(id);
+
+    if (role === 'admin') {
+      return;
+    }
+
+    if (task.project.ownerId !== userId) {
+      throw new ForbiddenException(
+        'You do not have permission to modify this task',
+      );
+    }
   }
 }

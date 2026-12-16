@@ -66,4 +66,19 @@ export class TasksRepository {
       where: { id },
     });
   }
+
+  async findOneWithProject(id: number) {
+  const task = await this.prisma.task.findUnique({
+    where: { id },
+    include: {
+      project: true,
+    },
+  });
+
+  if (!task) {
+    throw new NotFoundException(`Task with ID ${id} not found`);
+  }
+
+  return task;
+  }
 }
