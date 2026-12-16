@@ -1,12 +1,12 @@
 import {
   Injectable,
-  BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
 
 import { TasksRepository } from './repositories/tasks.repository.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
+import { TaskAlreadyDoneException } from '../common/exceptions/task-already-done.exception.js';
 
 @Injectable()
 export class TasksService {
@@ -53,7 +53,7 @@ export class TasksService {
     const task = await this.tasksRepository.findOne(id);
 
     if (task.isDone) {
-      throw new BadRequestException('Task is already done');
+      throw new TaskAlreadyDoneException();
     }
 
     return this.tasksRepository.update(id, {
